@@ -31,11 +31,23 @@ export default {
     try {
       const hasBody = !["GET", "HEAD"].includes(request.method);
       const reqHeaders = new Headers(request.headers);
-      reqHeaders.delete("host");
-      reqHeaders.delete("origin");
-      reqHeaders.delete("referer");
+      const stripExact = new Set([
+        "host",
+        "origin",
+        "referer",
+        "forwarded",
+        "x-real-ip",
+        "x-invocation-id",
+        "true-client-ip",
+        "connection",
+        "keep-alive",
+        "transfer-encoding",
+        "upgrade"
+      ]);
+      const stripPrefixes = ["cf-", "x-forwarded-", "x-vercel-", "x-middleware-"];
       for (const key of [...reqHeaders.keys()]) {
-        if (key.toLowerCase().startsWith("cf-") || key.toLowerCase().startsWith("x-forwarded-")) {
+        const lower = key.toLowerCase();
+        if (stripExact.has(lower) || stripPrefixes.some((p) => lower.startsWith(p))) {
           reqHeaders.delete(key);
         }
       }
